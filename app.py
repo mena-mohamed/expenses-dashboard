@@ -152,6 +152,43 @@ if not filtered_df.empty:
     fig3.autofmt_xdate()
     plt.tight_layout()
     st.pyplot(fig3)
+    
+        # ===== Aggregation و GroupBy =====
+    st.markdown("---")
+    st.subheader("🧮 Aggregation و GroupBy")
+
+    # 1) أكتر من aggregation على نفس الفئة
+    st.markdown("#### 1) أكتر من Aggregation لكل فئة")
+    agg_table = (
+        filtered_df.groupby("Category")
+        .agg(
+            Total=("Amount", "sum"),
+            Average=("Amount", "mean"),
+            Maximum=("Amount", "max"),
+            Count=("Amount", "count"),
+        )
+        .round(1)
+        .sort_values("Total", ascending=False)
+    )
+    st.dataframe(agg_table)
+
+    # 2) GroupBy بعمودين: الفئة × الشهر
+    st.markdown("#### 2) GroupBy بعمودين: الفئة × الشهر")
+    pivot = filtered_df.pivot_table(
+        index="Category", columns="Month", values="Amount", aggfunc="sum", fill_value=0
+    )
+    st.dataframe(pivot)
+
+    # 3) المصروف حسب يوم الأسبوع
+    st.markdown("#### 3) إجمالي المصروف حسب يوم الأسبوع")
+    weekday = filtered_df.groupby(filtered_df["Date"].dt.day_name())["Amount"].sum()
+    days_order = ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+    weekday = weekday.reindex([d for d in days_order if d in weekday.index])
+    st.bar_chart(weekday)
+
+    # 4) الإنفاق التراكمي
+    st.markdown("#### 4) الإنفاق التراكمي (Cumulative Sum)")
+    st.line_chart(daily.cumsum())
 
 else:
     st.warning("لا توجد بيانات للفلتر الحالي.")
