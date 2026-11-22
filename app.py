@@ -172,13 +172,6 @@ if not filtered_df.empty:
     )
     st.dataframe(agg_table)
 
-    # 2) GroupBy بعمودين: الفئة × الشهر
-    st.markdown("#### 2) GroupBy بعمودين: الفئة × الشهر")
-    pivot = filtered_df.pivot_table(
-        index="Category", columns="Month", values="Amount", aggfunc="sum", fill_value=0
-    )
-    st.dataframe(pivot)
-
     # 3) المصروف حسب يوم الأسبوع
     st.markdown("#### 3) إجمالي المصروف حسب يوم الأسبوع")
     weekday = filtered_df.groupby(filtered_df["Date"].dt.day_name())["Amount"].sum()
