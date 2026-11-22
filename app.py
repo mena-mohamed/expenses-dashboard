@@ -172,14 +172,14 @@ if not filtered_df.empty:
     )
     st.dataframe(agg_table)
 
-    # 3) المصروف حسب يوم الأسبوع
+    # 2) المصروف حسب يوم الأسبوع
     st.markdown("#### 3) إجمالي المصروف حسب يوم الأسبوع")
     weekday = filtered_df.groupby(filtered_df["Date"].dt.day_name())["Amount"].sum()
     days_order = ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
     weekday = weekday.reindex([d for d in days_order if d in weekday.index])
     st.bar_chart(weekday)
 
-    # 4) الإنفاق التراكمي
+    # 3) الإنفاق التراكمي
     st.markdown("#### 4) الإنفاق التراكمي (Cumulative Sum)")
     st.line_chart(daily.cumsum())
 
