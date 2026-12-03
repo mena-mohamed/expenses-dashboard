@@ -3,6 +3,7 @@ import numpy as np
 import streamlit as st
 import matplotlib.pyplot as plt
 import seaborn as sns
+import db
 
 st.set_page_config(page_title="Expenses Dashboard", page_icon="💰", layout="wide")
 
@@ -22,6 +23,54 @@ html, body, [class*="css"], h1, h2, h3, h4, p {
 }
 </style>
 """, unsafe_allow_html=True)
+
+db.init_db()
+
+if "user" not in st.session_state:
+    st.session_state.user = None
+
+# ---------------- شاشة تسجيل الدخول ----------------
+if st.session_state.user is None:
+    st.title("🔐 مرحباً بيكي في لوحة المصاريف")
+    tab_login, tab_register = st.tabs(["تسجيل الدخول", "إنشاء حساب جديد"])
+
+    with tab_login:
+        with st.form("login_form"):
+            login_user = st.text_input("اسم المستخدم")
+            login_pass = st.text_input("كلمة المرور", type="password")
+            login_submit = st.form_submit_button("دخول")
+        if login_submit:
+            if db.check_login(login_user.strip(), login_pass):
+                st.session_state.user = login_user.strip()
+                st.rerun()
+            else:
+                st.error("اسم المستخدم أو كلمة المرور غير صحيحة.")
+
+    with tab_register:
+        with st.form("register_form"):
+            new_user = st.text_input("اسم المستخدم الجديد")
+            new_pass = st.text_input("كلمة المرور (6 حروف على الأقل)", type="password")
+            new_pass2 = st.text_input("أعيدي كتابة كلمة المرور", type="password")
+            reg_submit = st.form_submit_button("إنشاء الحساب")
+        if reg_submit:
+            if not new_user.strip():
+                st.error("اكتبي اسم مستخدم.")
+            elif len(new_pass) < 6:
+                st.error("كلمة المرور لازم تكون 6 حروف على الأقل.")
+            elif new_pass != new_pass2:
+                st.error("كلمتا المرور غير متطابقتين.")
+            elif db.register_user(new_user.strip(), new_pass):
+                st.success("تم إنشاء الحساب، سجّلي دخول من التاب الأول.")
+            else:
+                st.error("اسم المستخدم ده موجود قبل كده.")
+
+    st.stop()
+
+# ---------------- بعد تسجيل الدخول ----------------
+st.sidebar.write(f"👤 {st.session_state.user}")
+if st.sidebar.button("تسجيل الخروج"):
+    st.session_state.user = None
+    st.rerun()
 
 st.title("💰 لوحة متابعة مصاريفي الشهرية")
 st.write("متابعة المصاريف اليومية والإحصاء الوصفي لها.")
