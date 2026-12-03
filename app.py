@@ -56,8 +56,9 @@ if st.session_state.user is None:
         padding: 24px;
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
     }
-    [data-testid="stForm"] button {
-        width: 100%;
+    [data-testid="stButton"] {
+        display: flex;
+        justify-content: center;
     }
     </style>
     """, unsafe_allow_html=True)
@@ -84,7 +85,7 @@ if st.session_state.user is None:
             with st.form("login_form"):
                 login_user = st.text_input("اسم المستخدم")
                 login_pass = st.text_input("كلمة المرور", type="password")
-                login_submit = st.form_submit_button("تسجيل الدخول")
+                login_submit = st.form_submit_button("تسجيل الدخول", type="primary", width="stretch")
             if login_submit:
                 if db.check_login(login_user.strip(), login_pass):
                     st.session_state.user = login_user.strip()
@@ -92,15 +93,13 @@ if st.session_state.user is None:
                 else:
                     st.error("اسم المستخدم أو كلمة المرور غير صحيحة.")
 
-            st.markdown(
-                "<p style='text-align: center;'>ليس لديك حساب؟</p>",
-                unsafe_allow_html=True,
-            )
-            _, c, _ = st.columns([1, 2, 1])
-            with c:
-                if st.button("إنشاء حساب جديد", key="go_register", type="tertiary"):
-                    st.session_state.auth_mode = "register"
-                    st.rerun()
+            if st.button(
+                "ليس لديك حساب؟ :orange[**إنشاء حساب جديد**]",
+                key="go_register",
+                type="tertiary",
+            ):
+                st.session_state.auth_mode = "register"
+                st.rerun()
 
         # ----- وضع إنشاء حساب -----
         else:
@@ -112,7 +111,7 @@ if st.session_state.user is None:
                 new_user = st.text_input("اسم المستخدم الجديد")
                 new_pass = st.text_input("كلمة المرور (6 حروف على الأقل)", type="password")
                 new_pass2 = st.text_input("أعيدي كتابة كلمة المرور", type="password")
-                reg_submit = st.form_submit_button("إنشاء الحساب")
+                reg_submit = st.form_submit_button("إنشاء الحساب", type="primary", width="stretch")
             if reg_submit:
                 if not new_user.strip():
                     st.error("اكتبي اسم مستخدم.")
@@ -127,18 +126,15 @@ if st.session_state.user is None:
                 else:
                     st.error("اسم المستخدم ده موجود قبل كده.")
 
-            st.markdown(
-                "<p style='text-align: center;'>لديك حساب بالفعل؟</p>",
-                unsafe_allow_html=True,
-            )
-            _, c, _ = st.columns([1, 2, 1])
-            with c:
-                if st.button("تسجيل الدخول", key="go_login", type="tertiary"):
-                    st.session_state.auth_mode = "login"
-                    st.rerun()
+            if st.button(
+                "لديك حساب بالفعل؟ :orange[**تسجيل الدخول**]",
+                key="go_login",
+                type="tertiary",
+            ):
+                st.session_state.auth_mode = "login"
+                st.rerun()
 
     st.stop()
-
 # ---------------- بعد تسجيل الدخول ----------------
 user = st.session_state.user
 
