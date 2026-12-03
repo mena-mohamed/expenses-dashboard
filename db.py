@@ -1,6 +1,7 @@
 import os
 import sqlite3
 import hashlib
+import pandas as pd
 
 DB_PATH = "app.db"
 
@@ -18,8 +19,19 @@ def init_db():
                 password_hash TEXT NOT NULL
             )"""
         )
+        conn.execute(
+            """CREATE TABLE IF NOT EXISTS expenses (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL,
+                date TEXT NOT NULL,
+                category TEXT NOT NULL,
+                amount REAL NOT NULL,
+                note TEXT
+            )"""
+        )
 
 
+# ---------------- الحسابات ----------------
 def hash_password(password, salt):
     return hashlib.pbkdf2_hmac(
         "sha256", password.encode(), bytes.fromhex(salt), 100_000
@@ -48,3 +60,35 @@ def check_login(username, password):
         return False
     salt, stored_hash = row
     return hash_password(password, salt) == stored_hash
+
+
+# ---------------- المصاريف ----------------
+def add_expense(username, date, category, amount, note=""):
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT INTO expenses (username, date, category, amount, note) VALUES (?, ?, ?, ?, ?)",
+            (username, str(date), category, float(amount), note),
+        )
+
+
+def add_many(username, rows_df):
+    with get_conn() as conn:
+        conn.executemany(
+            "INSERT INTO expenses (username, date, category, amount, note) VALUES (?, ?, ?, ?, ?)",
+            [
+                (username, str(r.Date), r.Category, float(r.Amount), "")
+                for r in rows_df.itertuples()
+            ],
+        )
+
+
+def get_expenses(username):
+    with get_conn() as conn:
+        df = pd.read_sql_query(
+            "SELECT date AS Date, category AS Category, amount AS Amount, note AS Note "
+            "FROM expenses WHERE username = ? ORDER BY date",
+            conn,
+            params=(username,),
+        )
+    df["Date"] = pd.to_datetime(df["Date"])
+    return df
