@@ -1,8 +1,12 @@
+import os
+from datetime import date
+
 import pandas as pd
 import numpy as np
 import streamlit as st
 import matplotlib.pyplot as plt
 import seaborn as sns
+
 import db
 
 st.set_page_config(page_title="Expenses Dashboard", page_icon="💰", layout="wide")
@@ -24,12 +28,24 @@ html, body, [class*="css"], h1, h2, h3, h4, p {
 </style>
 """, unsafe_allow_html=True)
 
+CATEGORY_NAMES = {
+    "Food": "🍽️ أكل",
+    "Transport": "🚌 مواصلات",
+    "Study": "📚 دراسة",
+    "Entertainment": "🎬 ترفيه",
+    "Shopping": "🛍️ تسوق",
+}
+
 db.init_db()
 
 if "user" not in st.session_state:
     st.session_state.user = None
+if "auth_mode" not in st.session_state:
+    st.session_state.auth_mode = "login"
+if "flash" not in st.session_state:
+    st.session_state.flash = None
 
-# ---------------- شاشة تسجيل الدخول ----------------
+# ---------------- شاشة تسجيل الدخول / إنشاء الحساب ----------------
 if st.session_state.user is None:
     st.markdown("""
     <style>
@@ -39,6 +55,9 @@ if st.session_state.user is None:
         border-radius: 16px;
         padding: 24px;
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+    [data-testid="stForm"] button {
+        width: 100%;
     }
     </style>
     """, unsafe_allow_html=True)
@@ -51,18 +70,21 @@ if st.session_state.user is None:
             "<h2 style='text-align: center;'>🔐 مرحباً بيكي في لوحة المصاريف</h2>",
             unsafe_allow_html=True,
         )
-        st.markdown(
-            "<p style='text-align: center;'>سجّلي الدخول لمتابعة مصاريفك</p>",
-            unsafe_allow_html=True,
-        )
 
-        tab_login, tab_register = st.tabs(["تسجيل الدخول", "إنشاء حساب جديد"])
+        # ----- وضع تسجيل الدخول -----
+        if st.session_state.auth_mode == "login":
+            st.markdown(
+                "<p style='text-align: center;'>سجّلي الدخول لمتابعة مصاريفك</p>",
+                unsafe_allow_html=True,
+            )
+            if st.session_state.flash:
+                st.success(st.session_state.flash)
+                st.session_state.flash = None
 
-        with tab_login:
             with st.form("login_form"):
                 login_user = st.text_input("اسم المستخدم")
                 login_pass = st.text_input("كلمة المرور", type="password")
-                login_submit = st.form_submit_button("دخول")
+                login_submit = st.form_submit_button("تسجيل الدخول")
             if login_submit:
                 if db.check_login(login_user.strip(), login_pass):
                     st.session_state.user = login_user.strip()
@@ -70,7 +92,22 @@ if st.session_state.user is None:
                 else:
                     st.error("اسم المستخدم أو كلمة المرور غير صحيحة.")
 
-        with tab_register:
+            st.markdown(
+                "<p style='text-align: center;'>ليس لديك حساب؟</p>",
+                unsafe_allow_html=True,
+            )
+            _, c, _ = st.columns([1, 2, 1])
+            with c:
+                if st.button("إنشاء حساب جديد", key="go_register", type="tertiary"):
+                    st.session_state.auth_mode = "register"
+                    st.rerun()
+
+        # ----- وضع إنشاء حساب -----
+        else:
+            st.markdown(
+                "<p style='text-align: center;'>أنشئي حسابك وابدئي تسجيل مصاريفك</p>",
+                unsafe_allow_html=True,
+            )
             with st.form("register_form"):
                 new_user = st.text_input("اسم المستخدم الجديد")
                 new_pass = st.text_input("كلمة المرور (6 حروف على الأقل)", type="password")
@@ -84,26 +121,73 @@ if st.session_state.user is None:
                 elif new_pass != new_pass2:
                     st.error("كلمتا المرور غير متطابقتين.")
                 elif db.register_user(new_user.strip(), new_pass):
-                    st.success("تم إنشاء الحساب، سجّلي دخول من التاب الأول.")
+                    st.session_state.flash = "تم إنشاء الحساب، سجّلي الدخول الآن."
+                    st.session_state.auth_mode = "login"
+                    st.rerun()
                 else:
                     st.error("اسم المستخدم ده موجود قبل كده.")
 
+            st.markdown(
+                "<p style='text-align: center;'>لديك حساب بالفعل؟</p>",
+                unsafe_allow_html=True,
+            )
+            _, c, _ = st.columns([1, 2, 1])
+            with c:
+                if st.button("تسجيل الدخول", key="go_login", type="tertiary"):
+                    st.session_state.auth_mode = "login"
+                    st.rerun()
+
     st.stop()
 
+# ---------------- بعد تسجيل الدخول ----------------
+user = st.session_state.user
+
+st.sidebar.write(f"👤 {user}")
+if st.sidebar.button("🚪 تسجيل الخروج", key="logout"):
+    st.session_state.user = None
+    st.rerun()
+
+st.sidebar.markdown("---")
+
+# ---------------- إضافة مصروف ----------------
+st.sidebar.header("➕ إضافة مصروف")
+with st.sidebar.form("add_expense_form", clear_on_submit=True):
+    exp_date = st.date_input("التاريخ", value=date.today())
+    exp_cat = st.selectbox(
+        "الفئة",
+        list(CATEGORY_NAMES.keys()),
+        format_func=lambda c: CATEGORY_NAMES[c],
+    )
+    exp_amount = st.number_input("المبلغ (جنيه)", min_value=0.0, step=1.0)
+    exp_note = st.text_input("ملاحظة (اختياري)")
+    add_submit = st.form_submit_button("حفظ المصروف")
+
+if add_submit:
+    if exp_amount <= 0:
+        st.sidebar.error("اكتبي مبلغ أكبر من صفر.")
+    else:
+        db.add_expense(user, exp_date, exp_cat, exp_amount, exp_note.strip())
+        st.sidebar.success("تم حفظ المصروف ✅")
+
+st.sidebar.markdown("---")
+
+# ---------------- عنوان الصفحة ----------------
 st.title("💰 لوحة متابعة مصاريفي الشهرية")
 st.write("متابعة المصاريف اليومية والإحصاء الوصفي لها.")
 
+# ---------------- تحميل مصاريف اليوزر من القاعدة ----------------
+df = db.get_expenses(user)
 
-@st.cache_data
-def load_data(path):
-    df = pd.read_csv(path)
-    df["Date"] = pd.to_datetime(df["Date"])
-    return df
+if df.empty:
+    st.info("لسه مفيش مصاريف مسجلة. ضيفي أول مصروف من القايمة الجانبية.")
+    if os.path.exists("expenses.csv"):
+        if st.button("📥 تحميل بيانات تجريبية", key="load_demo"):
+            demo = pd.read_csv("expenses.csv")
+            db.add_many(user, demo)
+            st.rerun()
+    st.stop()
 
-
-df = load_data("expenses.csv")
-
-# Sidebar
+# Sidebar (الفلاتر)
 st.sidebar.header("⚙️ خيارات التصفية")
 
 df["Month"] = df["Date"].dt.strftime("%Y-%m")
@@ -162,7 +246,7 @@ if not filtered_df.empty:
 
     st.markdown("#### 📉 التوزيع والـ Outliers")
     fig, axes = plt.subplots(1, 2, figsize=(12, 4))
-    sns.histplot(data=filtered_df, x="Amount", kde=True, bins=10, ax=axes[0], color="#C0714F")
+    sns.histplot(data=filtered_df, x="Amount", kde=len(filtered_df) > 2, bins=10, ax=axes[0], color="#C0714F")
     axes[0].set_title("Amount Distribution")
     sns.boxplot(data=filtered_df, x="Category", y="Amount", ax=axes[1], color="#E8C4A8")
     axes[1].set_title("Boxplot by Category")
@@ -189,7 +273,7 @@ if not filtered_df.empty:
     cat_total = filtered_df.groupby("Category")["Amount"].sum()
     st.bar_chart(cat_total)
 
-        # 4) نسبة كل فئة من الإجمالي (Pie)
+    # 4) نسبة كل فئة من الإجمالي (Pie)
     st.markdown("#### 🥧 نسبة كل فئة من الإجمالي")
     pie_colors = ["#C0714F", "#E8C4A8", "#D9A066", "#8C5A3C", "#F2D4B7"]
     fig2, ax2 = plt.subplots(figsize=(5, 5))
@@ -219,8 +303,8 @@ if not filtered_df.empty:
     fig3.autofmt_xdate()
     plt.tight_layout()
     st.pyplot(fig3)
-    
-        # ===== Aggregation و GroupBy =====
+
+    # ===== Aggregation و GroupBy =====
     st.markdown("---")
     st.subheader("🧮 Aggregation و GroupBy")
 
@@ -240,14 +324,14 @@ if not filtered_df.empty:
     st.dataframe(agg_table)
 
     # 2) المصروف حسب يوم الأسبوع
-    st.markdown("#### 3) إجمالي المصروف حسب يوم الأسبوع")
+    st.markdown("#### 2) إجمالي المصروف حسب يوم الأسبوع")
     weekday = filtered_df.groupby(filtered_df["Date"].dt.day_name())["Amount"].sum()
     days_order = ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
     weekday = weekday.reindex([d for d in days_order if d in weekday.index])
     st.bar_chart(weekday)
 
     # 3) الإنفاق التراكمي
-    st.markdown("#### 4) الإنفاق التراكمي (Cumulative Sum)")
+    st.markdown("#### 3) الإنفاق التراكمي (Cumulative Sum)")
     st.line_chart(daily.cumsum())
 
 else:
@@ -256,4 +340,3 @@ else:
 st.markdown("---")
 if st.checkbox("📋 عرض السجل التفصيلي"):
     st.dataframe(filtered_df)
-
