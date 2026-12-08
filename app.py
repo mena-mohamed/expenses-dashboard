@@ -176,7 +176,7 @@ df = db.get_expenses(user)
 
 if df.empty:
     st.info("لسه مفيش مصاريف مسجلة. ضيفي أول مصروف من القايمة الجانبية.")
-     if os.path.exists("expenses_clean.csv"):
+      if os.path.exists("expenses_clean.csv"):
         if st.button("📥 تحميل بيانات تجريبية", key="load_demo"):
             demo = pd.read_csv("expenses_clean.csv")
             db.add_many(user, demo)
