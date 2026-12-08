@@ -1,3 +1,4 @@
+
 import os
 import sqlite3
 import hashlib
@@ -53,10 +54,13 @@ def register_user(username, password):
 def check_login(username, password):
     with get_conn() as conn:
         row = conn.execute(
-            "SELECT salt, password_hash FROM users WHERE username = ?", (username,)
+            "SELECT salt, password_hash FROM users WHERE username = ?",
+            (username,)
         ).fetchone()
+
     if row is None:
         return False
+
     salt, stored_hash = row
     return hash_password(password, salt) == stored_hash
 
@@ -65,15 +69,19 @@ def check_login(username, password):
 def add_expense(username, date, category, amount):
     with get_conn() as conn:
         conn.execute(
-            "INSERT INTO expenses (username, date, category, amount, note) VALUES (?, ?, ?, ?, ?)",
-            (username, str(date), category, float(amount), note),
+            """INSERT INTO expenses
+            (username, date, category, amount)
+            VALUES (?, ?, ?, ?)""",
+            (username, str(date), category, float(amount)),
         )
 
 
 def add_many(username, rows_df):
     with get_conn() as conn:
         conn.executemany(
-            "INSERT INTO expenses (username, date, category, amount) VALUES (?, ?, ?, ?)",
+            """INSERT INTO expenses
+            (username, date, category, amount)
+            VALUES (?, ?, ?, ?)""",
             [
                 (username, str(r.Date), r.Category, float(r.Amount))
                 for r in rows_df.itertuples()
@@ -84,10 +92,15 @@ def add_many(username, rows_df):
 def get_expenses(username):
     with get_conn() as conn:
         df = pd.read_sql_query(
-            "SELECT date AS Date, category AS Category, amount AS Amount "
-            "FROM expenses WHERE username = ? ORDER BY date",
+            """SELECT date AS Date,
+                      category AS Category,
+                      amount AS Amount
+               FROM expenses
+               WHERE username = ?
+               ORDER BY date""",
             conn,
             params=(username,),
         )
+
     df["Date"] = pd.to_datetime(df["Date"])
     return df
