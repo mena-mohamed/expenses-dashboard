@@ -155,14 +155,13 @@ with st.sidebar.form("add_expense_form", clear_on_submit=True):
         format_func=lambda c: CATEGORY_NAMES[c],
     )
     exp_amount = st.number_input("المبلغ (جنيه)", min_value=0.0, step=1.0)
-    exp_note = st.text_input("ملاحظة (اختياري)")
     add_submit = st.form_submit_button("حفظ المصروف")
 
 if add_submit:
     if exp_amount <= 0:
         st.sidebar.error("اكتبي مبلغ أكبر من صفر.")
     else:
-        db.add_expense(user, exp_date, exp_cat, exp_amount, exp_note.strip())
+        db.add_expense(user, exp_date, exp_cat, exp_amount)
         st.sidebar.success("تم حفظ المصروف ✅")
 
 st.sidebar.markdown("---")
