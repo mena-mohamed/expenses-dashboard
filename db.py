@@ -25,8 +25,7 @@ def init_db():
                 username TEXT NOT NULL,
                 date TEXT NOT NULL,
                 category TEXT NOT NULL,
-                amount REAL NOT NULL,
-                note TEXT
+                amount REAL NOT NULL
             )"""
         )
 
@@ -63,7 +62,7 @@ def check_login(username, password):
 
 
 # ---------------- المصاريف ----------------
-def add_expense(username, date, category, amount, note=""):
+def add_expense(username, date, category, amount):
     with get_conn() as conn:
         conn.execute(
             "INSERT INTO expenses (username, date, category, amount, note) VALUES (?, ?, ?, ?, ?)",
@@ -74,9 +73,9 @@ def add_expense(username, date, category, amount, note=""):
 def add_many(username, rows_df):
     with get_conn() as conn:
         conn.executemany(
-            "INSERT INTO expenses (username, date, category, amount, note) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO expenses (username, date, category, amount) VALUES (?, ?, ?, ?)",
             [
-                (username, str(r.Date), r.Category, float(r.Amount), "")
+                (username, str(r.Date), r.Category, float(r.Amount))
                 for r in rows_df.itertuples()
             ],
         )
@@ -85,7 +84,7 @@ def add_many(username, rows_df):
 def get_expenses(username):
     with get_conn() as conn:
         df = pd.read_sql_query(
-            "SELECT date AS Date, category AS Category, amount AS Amount, note AS Note "
+            "SELECT date AS Date, category AS Category, amount AS Amount "
             "FROM expenses WHERE username = ? ORDER BY date",
             conn,
             params=(username,),
