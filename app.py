@@ -113,20 +113,19 @@ col4.metric("أكبر فئة صرفاً", top_cat)
 
 # الإحصاء الوصفي
 st.markdown("---")
-st.subheader("📈 الإحصاء الوصفية")
+st.subheader("📈 الإحصاء الوصفي")
 
 if not filtered_df.empty:
     amount = filtered_df["Amount"]
     q1 = amount.quantile(0.25)
     q3 = amount.quantile(0.75)
-    
+
     st.markdown("#### 🔹 النزعة المركزية و التشتت")
-        st.write(f"- المتوسط (Mean): {amount.mean():.2f}")
-        st.write(f"- الوسيط (Median): {amount.median():.2f}")
-        st.write(f"- المنوال (Mode): {amount.mode().iloc[0]}")
-        st.write(f"- الانحراف المعياري (Std): {amount.std():.2f}")
-        st.write(f"- المدى الربيعي (IQR): {q3 - q1:.2f}")
-       
+    st.write(f"- المتوسط (Mean): {amount.mean():.2f}")
+    st.write(f"- الوسيط (Median): {amount.median():.2f}")
+    st.write(f"- المنوال (Mode): {amount.mode().iloc[0]}")
+    st.write(f"- الانحراف المعياري (Std): {amount.std():.2f}")
+    st.write(f"- المدى الربيعي (IQR): {q3 - q1:.2f}")
 
     st.markdown("#### 📉 التوزيع والـ Outliers")
     fig, axes = plt.subplots(1, 2, figsize=(12, 4))
@@ -221,9 +220,6 @@ if not filtered_df.empty:
 else:
     st.warning("لا توجد بيانات للفلتر الحالي.")
 
-st.markdown("---")
-if st.checkbox("📋 عرض السجل التفصيلي"):
-    st.dataframe(filtered_df)
 st.markdown("---")
 if st.checkbox("📋 عرض السجل التفصيلي"):
     st.dataframe(filtered_df)
