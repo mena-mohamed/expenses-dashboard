@@ -2,7 +2,6 @@ import os
 from datetime import date
 
 import pandas as pd
-import numpy as np
 import streamlit as st
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -36,114 +35,11 @@ CATEGORY_NAMES = {
     "Shopping": "🛍️ تسوق",
 }
 
+# اسم ثابت بتتسجل بيه المصاريف
+# لو عايزة مصاريفك القديمة تظهر، اكتبي هنا الاسم اللي كنتي بتسجلي بيه الدخول
+USER = "me"
+
 db.init_db()
-
-if "user" not in st.session_state:
-    st.session_state.user = None
-if "auth_mode" not in st.session_state:
-    st.session_state.auth_mode = "login"
-if "flash" not in st.session_state:
-    st.session_state.flash = None
-
-# ---------------- شاشة تسجيل الدخول / إنشاء الحساب ----------------
-if st.session_state.user is None:
-    st.markdown("""
-    <style>
-    [data-testid="stForm"] {
-        background-color: white;
-        border: 1px solid #E8C4A8;
-        border-radius: 16px;
-        padding: 24px;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
-    }
-    [data-testid="stButton"] {
-        display: flex;
-        justify-content: center;
-    }
-    </style>
-    """, unsafe_allow_html=True)
-
-    st.markdown("<br>", unsafe_allow_html=True)
-    _, middle, _ = st.columns([1, 1.3, 1])
-
-    with middle:
-        st.markdown(
-            "<h2 style='text-align: center;'>🔐 مرحباً بيكي في لوحة المصاريف</h2>",
-            unsafe_allow_html=True,
-        )
-
-        # ----- وضع تسجيل الدخول -----
-        if st.session_state.auth_mode == "login":
-            st.markdown(
-                "<p style='text-align: center;'>سجّلي الدخول لمتابعة مصاريفك</p>",
-                unsafe_allow_html=True,
-            )
-            if st.session_state.flash:
-                st.success(st.session_state.flash)
-                st.session_state.flash = None
-
-            with st.form("login_form"):
-                login_user = st.text_input("اسم المستخدم")
-                login_pass = st.text_input("كلمة المرور", type="password")
-                login_submit = st.form_submit_button("تسجيل الدخول", type="primary", width="stretch")
-            if login_submit:
-                if db.check_login(login_user.strip(), login_pass):
-                    st.session_state.user = login_user.strip()
-                    st.rerun()
-                else:
-                    st.error("اسم المستخدم أو كلمة المرور غير صحيحة.")
-
-            if st.button(
-                "ليس لديك حساب؟ :orange[**إنشاء حساب جديد**]",
-                key="go_register",
-                type="tertiary",
-            ):
-                st.session_state.auth_mode = "register"
-                st.rerun()
-
-        # ----- وضع إنشاء حساب -----
-        else:
-            st.markdown(
-                "<p style='text-align: center;'>أنشئي حسابك وابدئي تسجيل مصاريفك</p>",
-                unsafe_allow_html=True,
-            )
-            with st.form("register_form"):
-                new_user = st.text_input("اسم المستخدم الجديد")
-                new_pass = st.text_input("كلمة المرور (6 حروف على الأقل)", type="password")
-                new_pass2 = st.text_input("أعيدي كتابة كلمة المرور", type="password")
-                reg_submit = st.form_submit_button("إنشاء الحساب", type="primary", width="stretch")
-            if reg_submit:
-                if not new_user.strip():
-                    st.error("اكتبي اسم مستخدم.")
-                elif len(new_pass) < 6:
-                    st.error("كلمة المرور لازم تكون 6 حروف على الأقل.")
-                elif new_pass != new_pass2:
-                    st.error("كلمتا المرور غير متطابقتين.")
-                elif db.register_user(new_user.strip(), new_pass):
-                    st.session_state.flash = "تم إنشاء الحساب، سجّلي الدخول الآن."
-                    st.session_state.auth_mode = "login"
-                    st.rerun()
-                else:
-                    st.error("اسم المستخدم ده موجود قبل كده.")
-
-            if st.button(
-                "لديك حساب بالفعل؟ :orange[**تسجيل الدخول**]",
-                key="go_login",
-                type="tertiary",
-            ):
-                st.session_state.auth_mode = "login"
-                st.rerun()
-
-    st.stop()
-# ---------------- بعد تسجيل الدخول ----------------
-user = st.session_state.user
-
-st.sidebar.write(f"👤 {user}")
-if st.sidebar.button("🚪 تسجيل الخروج", key="logout"):
-    st.session_state.user = None
-    st.rerun()
-
-st.sidebar.markdown("---")
 
 # ---------------- إضافة مصروف ----------------
 st.sidebar.header("➕ إضافة مصروف")
@@ -161,7 +57,7 @@ if add_submit:
     if exp_amount <= 0:
         st.sidebar.error("اكتبي مبلغ أكبر من صفر.")
     else:
-        db.add_expense(user, exp_date, exp_cat, exp_amount)
+        db.add_expense(USER, exp_date, exp_cat, exp_amount)
         st.sidebar.success("تم حفظ المصروف ✅")
 
 st.sidebar.markdown("---")
@@ -170,8 +66,8 @@ st.sidebar.markdown("---")
 st.title("💰 لوحة متابعة مصاريفي الشهرية")
 st.write("متابعة المصاريف اليومية والإحصاء الوصفي لها.")
 
-# ---------------- تحميل مصاريف اليوزر من القاعدة ----------------
-df = db.get_expenses(user)
+# ---------------- تحميل المصاريف من القاعدة ----------------
+df = db.get_expenses(USER)
 
 if df.empty:
     st.info("لسه مفيش مصاريف مسجلة. ضيفي أول مصروف من القايمة الجانبية.")
@@ -179,7 +75,7 @@ if df.empty:
     if os.path.exists("expenses_clean.csv"):
         if st.button("📥 تحميل بيانات تجريبية", key="load_demo"):
             demo = pd.read_csv("expenses_clean.csv")
-            db.add_many(user, demo)
+            db.add_many(USER, demo)
             st.rerun()
 
     st.stop()
@@ -334,6 +230,9 @@ if not filtered_df.empty:
 else:
     st.warning("لا توجد بيانات للفلتر الحالي.")
 
+st.markdown("---")
+if st.checkbox("📋 عرض السجل التفصيلي"):
+    st.dataframe(filtered_df)
 st.markdown("---")
 if st.checkbox("📋 عرض السجل التفصيلي"):
     st.dataframe(filtered_df)
