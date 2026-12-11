@@ -113,7 +113,7 @@ col4.metric("أكبر فئة صرفاً", top_cat)
 
 # الإحصاء الوصفي
 st.markdown("---")
-st.subheader("📈 الإحصاء الوصفي والتوزيعات")
+st.subheader("📈 الإحصاء الوصفية")
 
 if not filtered_df.empty:
     amount = filtered_df["Amount"]
@@ -128,14 +128,12 @@ if not filtered_df.empty:
         st.write(f"- الوسيط (Median): {amount.median():.2f}")
         st.write(f"- المنوال (Mode): {amount.mode().iloc[0]}")
 
+
+    with col_b:
         st.markdown("#### 🔹 التشتت")
         st.write(f"- الانحراف المعياري (Std): {amount.std():.2f}")
         st.write(f"- المدى الربيعي (IQR): {q3 - q1:.2f}")
-
-    with col_b:
-        st.markdown("#### 🔹 مقارنة الفئات")
-        summary = filtered_df.groupby("Category")["Amount"].agg(["count", "mean", "median", "std"])
-        st.dataframe(summary.round(2))
+       
 
     st.markdown("#### 📉 التوزيع والـ Outliers")
     fig, axes = plt.subplots(1, 2, figsize=(12, 4))
