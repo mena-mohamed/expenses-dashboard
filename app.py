@@ -119,18 +119,11 @@ if not filtered_df.empty:
     amount = filtered_df["Amount"]
     q1 = amount.quantile(0.25)
     q3 = amount.quantile(0.75)
-
-    col_a, col_b = st.columns(2)
-
-    with col_a:
-        st.markdown("#### 🔹 النزعة المركزية")
+    
+    st.markdown("#### 🔹 النزعة المركزية و التشتت")
         st.write(f"- المتوسط (Mean): {amount.mean():.2f}")
         st.write(f"- الوسيط (Median): {amount.median():.2f}")
         st.write(f"- المنوال (Mode): {amount.mode().iloc[0]}")
-
-
-    with col_b:
-        st.markdown("#### 🔹 التشتت")
         st.write(f"- الانحراف المعياري (Std): {amount.std():.2f}")
         st.write(f"- المدى الربيعي (IQR): {q3 - q1:.2f}")
        
